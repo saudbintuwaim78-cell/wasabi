@@ -1,0 +1,58 @@
+name: Build Wasabi iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust iOS target
+        run: rustup target add aarch64-apple-ios
+
+      - name: Build for iOS
+        run: cargo build --release --target aarch64-apple-ios
+
+      - name: Package into Sauce.ipa
+        run: |
+          mkdir -p Payload/Wasabi.app
+          cp target/aarch64-apple-ios/release/wasabi Payload/Wasabi.app/Wasabi
+          cat << 'EOF' > Payload/Wasabi.app/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://apple.com">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleExecutable</key>
+            <string>Wasabi</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.blackmididevs.sauce</string>
+            <key>CFBundleName</key>
+            <string>Sauce</string>
+            <key>CFBundleDisplayName</key>
+            <string>Sauce</string>
+            <key>CFBundleVersion</key>
+            <string>1.0</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>MinimumOSVersion</key>
+            <string>14.0</string>
+            <key>UIDeviceFamily</key>
+            <array>
+              <integer>1</integer>
+              <integer>2</integer>
+            </array>
+          </dict>
+          </plist>
+          EOF
+          zip -r Sauce.ipa Payload
+
+      - name: Upload Sauce.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sauce-ipa
+          path: Sauce.ipa
